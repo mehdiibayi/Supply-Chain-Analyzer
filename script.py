@@ -20,8 +20,6 @@ import pandas as pd
 HEALTH_COLORS = {"Green": "#2ecc71", "Yellow": "#f1c40f", "Red": "#e74c3c"}
 HEALTH_ORDER = ["Green", "Yellow", "Red"]
 
-# =============================================================================
-# Step 1: Import data from Kaggle
 
 DATASET_SLUG = "rahuljangir78/unilever-supply-chain-analysis"
 path = kagglehub.dataset_download(DATASET_SLUG)
@@ -33,8 +31,6 @@ df_raw = pd.read_excel(file_path)
 print(df_raw.head())
 
 
-# =============================================================================
-# Step 1-2: Clean / standardize data
 
 COLUMN_NAMES = [
     "Product type",
@@ -66,16 +62,16 @@ COLUMN_NAMES = [
 def load_data(filepath: str) -> pd.DataFrame:
     df = pd.read_excel(filepath)
 
-    # Rename columns
+ 
     df.columns = COLUMN_NAMES
 
-    # Assumption: "Price" is average historical price
+   
     df["Sales"] = df["Total products sold"] * df["Price"]
     df["Total lead times"] = (
         df["Shipping lead time"] + df["Supplier lead time"] + df["Manufacturing lead time"]
     )
 
-    # Cost simulation
+ 
     df["Total Costs Simulation"] = df["Costs"] * (
         (df["Availability"] + df["Total products sold"] + df["Stock levels"] + df["Order quantities"])
         / df["Production quantities"]
@@ -87,8 +83,7 @@ def load_data(filepath: str) -> pd.DataFrame:
     return df
 
 
-# =============================================================================
-# Step 1-3-1: Priority / weight parameters - user input and validation
+
 
 def get_priority_weights():
     print("Please rank the following dimensions (1=Most Important, 2=Medium, 3=Least Important):\n")
@@ -108,7 +103,7 @@ def get_priority_weights():
             except ValueError:
                 print("Error: Please enter a number (1-3).")
 
-    # Prevent duplicated ranks
+
     if len(set(priorities.values())) != 3:
         print("Error: Duplicate priority ranking detected. Using default: Quality > Time > Cost.")
         priorities = {"quality": 1, "time": 2, "cost": 3}
@@ -130,8 +125,6 @@ def get_priority_weights():
     return weights, strategy_mode
 
 
-# =============================================================================
-# Step 1-3-2: Priority / weight parameters - calculation helpers
 
 def calculate_inventory_health(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -175,8 +168,7 @@ def calculate_supplier_health(df: pd.DataFrame, weights: dict) -> dict:
         "cost": {},
     }
 
-    # -----------------------------
-    # QUALITY
+  
     scores["quality"]["pass_rate_value"] = (df["Inspection results"] == "Pass").sum() / len(df) * 100
     scores["quality"]["avg_defect_value"] = df["Defect rates"].mean()
 
@@ -204,8 +196,6 @@ def calculate_supplier_health(df: pd.DataFrame, weights: dict) -> dict:
 
     scores["quality"]["total"] = scores["quality"]["pass_rate_score"] + scores["quality"]["defect_rate_score"]
 
-    # -----------------------------
-    # TIME
 
     scores["time"]["avg_lead_time_value"] = df["Total lead times"].mean()
     scores["time"]["avg_shipping_time_value"] = df["Shipping lead time"].mean()
@@ -234,8 +224,7 @@ def calculate_supplier_health(df: pd.DataFrame, weights: dict) -> dict:
 
     scores["time"]["total"] = scores["time"]["lead_time_score"] + scores["time"]["shipping_time_score"]
 
-    # -----------------------------
-    # COST
+
 
     scores["cost"]["avg_total_cost_value"] = df["Total Costs Simulation"].mean()
     scores["cost"]["avg_shipping_cost_value"] = df["Shipping costs"].mean()
@@ -272,8 +261,7 @@ def calculate_supplier_health(df: pd.DataFrame, weights: dict) -> dict:
 
     scores["cost"]["total"] = scores["cost"]["unit_cost_efficiency_score"] + scores["cost"]["shipping_cost_score"]
 
-    # -----------------------------
-    # WEIGHTED OVERALL HEALTH SCORE
+
 
     normalized_scores = {
         "quality": scores["quality"]["total"] / 10,
@@ -317,8 +305,6 @@ def calculate_supplier_health(df: pd.DataFrame, weights: dict) -> dict:
     }
 
 
-# =============================================================================
-# Step 3: Product Performance Analysis
 
 
 def analyze_product_performance(df: pd.DataFrame) -> None:
@@ -354,7 +340,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
     fig.suptitle("Product Performance Dashboard", fontsize=16, fontweight="bold")
 
-    # Chart 1: Top 10 Products by Sales Volume
+ 
     ax1 = axes[0, 0]
     top_10_sales = (
         df.nlargest(10, "Total products sold")[["SKU", "Total products sold"]]
@@ -364,7 +350,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax1.set_title("Top 10 Products by Sales Volume", fontweight="bold")
     ax1.set_xlabel("Total Products Sold")
 
-    # Chart 2: Inventory Health Distribution
+
     ax2 = axes[0, 1]
     health_counts = df["Inventory_Health"].value_counts()
     ax2.pie(
@@ -375,7 +361,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     )
     ax2.set_title("Inventory Health Distribution", fontweight="bold")
 
-    # Chart 3: Product Type Performance
+
     ax3 = axes[1, 0]
     product_type_sales = df.groupby("Product type")["Total products sold"].sum().sort_values(ascending=False)
     product_type_sales.plot(kind="bar", ax=ax3, edgecolor="black")
@@ -384,7 +370,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax3.set_xlabel("Product Type")
     ax3.tick_params(axis="x", rotation=45)
 
-    # Chart 4: Stock Coverage Distribution
+
     ax4 = axes[1, 1]
     df_plot = df.copy()
     df_plot["Coverage_Category"] = pd.cut(
@@ -404,9 +390,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     print("\n Chart saved: product_performance_dashboard.png")
 
 
-# =============================================================================
-# Step 4: Supply Chain Performance Analysis
-# =============================================================================
+
 
 def analyze_supply_chain_performance(df: pd.DataFrame, weights: dict, strategy_mode: str) -> None:
     print("\n" + "=" * 70)
@@ -509,10 +493,10 @@ def create_product_charts(df: pd.DataFrame) -> None:
     """
     Improved product performance dashboard visuals.
     """
-    # Use a copy to avoid side effects
+
     d = df.copy()
 
-    # Build coverage categories (if not already present)
+
     d["Coverage_Category"] = pd.cut(
         d["Stock_Coverage"],
         bins=[0, 0.1, 0.3, 0.5, 1.0, float("inf")],
@@ -532,12 +516,12 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax.set_xlabel("Units Sold")
     ax.grid(True, axis="x", alpha=0.3)
 
-    # Value labels
+
     xmax = top10["Total products sold"].max()
     for y, v in enumerate(top10["Total products sold"]):
         ax.text(v + 0.01 * xmax, y, f"{int(v)}", va="center", fontsize=9)
 
-    # --- Chart 2: Inventory health distribution (bar instead of pie)
+
     ax = axes[0, 1]
     health_counts = d["Inventory_Health"].value_counts().reindex(["Green", "Yellow", "Red"]).fillna(0)
     ax.bar(
@@ -553,12 +537,12 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax.set_ylabel("Number of Products")
     ax.grid(True, axis="y", alpha=0.3)
 
-    # Value labels
+
     ymax = health_counts.max() if health_counts.max() > 0 else 1
     for i, v in enumerate(health_counts.values):
         ax.text(i, v + 0.03 * ymax, f"{int(v)}", ha="center", fontsize=9)
 
-    # --- Chart 3: Product type totals (horizontal bar for readability)
+
     ax = axes[1, 0]
     by_type = d.groupby("Product type")["Total products sold"].sum().sort_values()
     ax.barh(by_type.index.astype(str), by_type.values)
@@ -566,7 +550,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax.set_xlabel("Units Sold")
     ax.grid(True, axis="x", alpha=0.3)
 
-    # --- Chart 4: Stock coverage distribution (ordered bars + grid)
+
     ax = axes[1, 1]
     coverage_counts = d["Coverage_Category"].value_counts().reindex(
         ["<10%", "10–30%", "30–50%", "50–100%", ">100%"]
@@ -578,7 +562,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax.grid(True, axis="y", alpha=0.3)
     ax.tick_params(axis="x", rotation=20)
 
-    # Export
+
     plt.savefig("product_performance_dashboard.png", dpi=300, bbox_inches="tight")
     print("\n Chart saved: product_performance_dashboard.png")
 
@@ -598,12 +582,10 @@ def _style_ax(ax, title: str, xlabel: str = "", ylabel: str = ""):
 
 
 def _safe_series(df, col):
-    # Helper: avoid crashes if a column has weird dtype
+  
     return pd.to_numeric(df[col], errors="coerce")
 
 
-# =============================================================================
-# PRODUCT DASHBOARD (1 image, 4 charts)
 
 def create_product_charts(df: pd.DataFrame) -> None:
     """
@@ -616,23 +598,21 @@ def create_product_charts(df: pd.DataFrame) -> None:
     """
     d = df.copy()
 
-    # Ensure required columns exist
+
     for c in ["Stock_Coverage", "Inventory_Health"]:
         if c not in d.columns:
             raise ValueError(f"Missing required column: {c}. Make sure you called calculate_inventory_health(df).")
 
-    # Clean numeric columns for plotting
+
     d["Price_num"] = _safe_series(d, "Price")
     d["Units_num"] = _safe_series(d, "Total products sold")
     d["Sales_num"] = _safe_series(d, "Sales")
     d["Coverage_num"] = _safe_series(d, "Stock_Coverage")
 
-    # ---- Figure layout
+
     fig, axes = plt.subplots(2, 2, figsize=(16, 10), constrained_layout=True)
     fig.suptitle("Product Performance Dashboard", fontsize=16, fontweight="bold")
 
-    # -----------------------
-    # (1) Top SKUs by units sold
 
     ax = axes[0, 0]
     top_n = 12
@@ -648,25 +628,22 @@ def create_product_charts(df: pd.DataFrame) -> None:
     ax.barh(labels, vals)
     _style_ax(ax, f"Top {top_n} SKUs by Units Sold", xlabel="Units Sold", ylabel="SKU")
 
-    # Value labels
+
     xmax = np.nanmax(vals) if len(vals) else 1
     for i, v in enumerate(vals):
         ax.text(v + 0.01 * xmax, i, f"{int(v):,}", va="center", fontsize=9)
 
-    # -----------------------
-    # (2) Price vs Units Sold bubble (size = sales)
+
 
     ax = axes[0, 1]
     plot_df = d.dropna(subset=["Price_num", "Units_num", "Sales_num", "Inventory_Health"])
 
-    # Bubble sizes: scaled sales (robust scaling)
     sales = plot_df["Sales_num"].clip(lower=0)
     if sales.max() > 0:
         sizes = 30 + 470 * (sales / sales.max())
     else:
         sizes = 60
 
-    # Split by inventory health (keeps it readable without relying on emojis/colors in text)
     for status in HEALTH_ORDER:
         sub = plot_df[plot_df["Inventory_Health"] == status]
         if len(sub) == 0:
@@ -690,12 +667,11 @@ def create_product_charts(df: pd.DataFrame) -> None:
     )
     ax.legend(title="Inventory Health", frameon=True)
 
-    # -----------------------
-    # (3) Stock coverage distribution (hist)
+
 
     ax = axes[1, 0]
     cov = d["Coverage_num"].replace([np.inf, -np.inf], np.nan).dropna()
-    # Cap extreme outliers for better visuals
+
     cov_cap = cov.clip(upper=cov.quantile(0.98)) if len(cov) else cov
 
     ax.hist(cov_cap, bins=25, edgecolor="black", alpha=0.85)
@@ -705,12 +681,11 @@ def create_product_charts(df: pd.DataFrame) -> None:
         xlabel="Stock Coverage (Stock+Availability+Orders) / Units Sold",
         ylabel="Count of SKUs",
     )
-    # Reference bands (thresholds)
+
     ax.axvline(0.1, linestyle="--", linewidth=1)
     ax.axvline(0.3, linestyle="--", linewidth=1)
 
-    # -----------------------
-    # (4) 100% stacked bar: Inventory health by product type
+
 
     ax = axes[1, 1]
     pt = d.dropna(subset=["Product type", "Inventory_Health"]).copy()
@@ -724,9 +699,9 @@ def create_product_charts(df: pd.DataFrame) -> None:
               .unstack(fill_value=0)
               .reindex(columns=["Green", "Yellow", "Red"], fill_value=0)
         )
-        # Convert to % per product type
+    
         pct = counts.div(counts.sum(axis=1), axis=0) * 100
-        pct = pct.sort_values("Red", ascending=False)  # show worst first
+        pct = pct.sort_values("Red", ascending=False)  
 
         y = np.arange(len(pct.index))
         left = np.zeros(len(pct.index))
@@ -750,8 +725,7 @@ def create_product_charts(df: pd.DataFrame) -> None:
     print("\n Saved: product_performance_dashboard.png")
 
 
-# =============================================================================
-# SUPPLY CHAIN DASHBOARD (1 image, 4 charts)
+
 
 import numpy as np
 import matplotlib.ticker as mtick
@@ -784,8 +758,7 @@ def create_supply_chain_charts(
       4) Transport modes: Time vs Cost (scatter) + labels
     """
 
-    # ---------- Column name compatibility ----------
-    # Accept either naming style from different parts of your code.
+
     def pick_col(df_, candidates):
         for c in candidates:
             if c in df_.columns:
@@ -824,7 +797,7 @@ def create_supply_chain_charts(
             + f"\nAvailable columns: {list(transport_perf.columns)}"
         )
 
-    # ---------- Figure ----------
+
     fig, axes = plt.subplots(2, 2, figsize=(16, 10), constrained_layout=True)
     fig.suptitle(
         f"Supply Chain Performance Dashboard — {strategy_mode}",
@@ -832,7 +805,7 @@ def create_supply_chain_charts(
         fontweight="bold",
     )
 
-    # (1) KPI card
+
     ax = axes[0, 0]
     ax.axis("off")
     status_bg = {"Green": "#eef7ee", "Yellow": "#fff8e6", "Red": "#fdeeee"}
@@ -862,7 +835,7 @@ def create_supply_chain_charts(
     )
     ax.text(0.03, 0.97, kpi, va="top", ha="left", fontsize=10, linespacing=1.35)
 
-    # (2) Supplier bubble map
+
     ax = axes[0, 1]
     sp = supplier_perf.copy()
 
@@ -871,7 +844,7 @@ def create_supply_chain_charts(
     c = pd.to_numeric(sp[w_col], errors="coerce")
     cost = pd.to_numeric(sp[cost_col], errors="coerce").clip(lower=0)
 
-    # bubble size scaling
+
     if np.nanmax(cost.values) > 0:
         s = 80 + 720 * (cost / np.nanmax(cost.values))
     else:
@@ -887,7 +860,6 @@ def create_supply_chain_charts(
     cb = plt.colorbar(sc, ax=ax)
     cb.set_label("Weighted Score")
 
-    # annotate top 5 suppliers by weighted score
     top5 = sp.sort_values(w_col, ascending=False).head(5)
     for name, row in top5.iterrows():
         ax.annotate(
@@ -898,7 +870,6 @@ def create_supply_chain_charts(
             fontsize=9,
         )
 
-    # (3) Top suppliers barh
     ax = axes[1, 0]
     top_n = 12
     srank = sp[w_col].sort_values(ascending=False).head(top_n).sort_values()
@@ -908,7 +879,6 @@ def create_supply_chain_charts(
     for i, v in enumerate(srank.values):
         ax.text(v + 1, i, f"{v:.1f}", va="center", fontsize=9)
 
-    # (4) Transport modes scatter: time vs cost
     ax = axes[1, 1]
     tp = transport_perf.copy()
 
@@ -942,8 +912,6 @@ def create_supply_chain_charts(
 
 
 
-# =============================================================================
-# Main program
 
 def main() -> None:
     print("\n" + "=" * 70)
